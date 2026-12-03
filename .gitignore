@@ -76,3 +76,6 @@ _sched_result*.txt
 **/_sched_result*.txt
 _tmp*
 **/_tmp*
+
+# coin_bank 生成物
+coin_bank/stl/

@@ -25,11 +25,11 @@ module ring(i) {   // 引き出しの上に載せる延長リング。底なし�
     union() {
       cube([dw, drawer_len, riser_h]);
       translate([-flange, -handle_t, 0]) cube([dw + 2*flange, handle_t, riser_h]);
-      translate([dw/2 - tongue_w/2, -handle_t + 1.2, -2.2]) cube([tongue_w, 1.6, 2.2 + 0.01]);  // 凸
-      for (y = [1.2, 2.8]) translate([dw/2, -handle_t + y, -1.1]) sphere(r = detent_r, $fn = 24);  // カチッ用の突起
+      translate([dw/2 - tongue_w/2, -handle_t + tongue_y0, -2.2]) cube([tongue_w, tongue_t, 2.2 + 0.01]);  // 凸
+      for (y = [tongue_y0, tongue_y0 + tongue_t]) translate([dw/2, -handle_t + y, -1.1]) sphere(r = detent_r, $fn = 24);  // カチッ用の突起
     }
     translate([wall, wall, -1]) cube([iw, inner_y, riser_h + 2]);
-    translate([dw/2, -handle_t + 1.0, riser_h - 2.6]) plate_groove();   // さらに積める受け溝
+    translate([dw/2, -handle_t + tongue_y0 - slip, riser_h - 2.6]) plate_groove();   // さらに積める受け溝
   }
 }
 

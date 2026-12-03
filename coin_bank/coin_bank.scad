@@ -70,7 +70,7 @@ module drawer(i) {
     translate([dw/2, -handle_t + 3, drawer_h*0.78]) rotate([90, 0, 0]) cylinder(d = 14, h = 4);   // つまみ凹み
     translate([dw/2, -handle_t + 0.8, drawer_h*0.38]) rotate([90, 0, 0]) linear_extrude(1)
       text(sc[i][0], size = 11, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
-    translate([dw/2, -handle_t + 1.0, drawer_h - 2.6]) plate_groove();
+    translate([dw/2, -handle_t + tongue_y0 - slip, drawer_h - 2.6]) plate_groove();
   }
 }
 

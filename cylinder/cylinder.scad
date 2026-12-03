@@ -1,0 +1,124 @@
+// 円柱版 自動仕分け硬貨貯金箱 -- 本体  OpenSCAD  【試作1: 仕分けは未検証。test_sector で先に確認】
+// 硬貨を平らに寝かせて天井の穴に入れる → らせんレール(外壁に沿って滑る) → レール幅が狭くなり、
+// 重心が縁を越えた所で傾いて落下 → ホッパー(斜面)で放射状の引き出しへ。
+// 使い方: part を切り替え / openscad -o x.stl -D 'part="top"' cylinder.scad
+//   base | top | drawer_<名称> | test_sector | assembly | print_all
+part   = "assembly";
+risers = 0;         // assembly 表示用: 継ぎ足し段の数
+test_deg = 150;     // test_sector の角度範囲(0〜この角度。最初のゲートを含む)
+
+include <cyl_common.scad>
+use <cyl_attachment.scad>
+
+// ---------- らせんレール(外壁→内縁。下面は45°で支え不要) ----------
+N = 180;
+module strip() {
+  dth = 360/N;
+  pts = [for (j = [0:N]) let(th = j*dth, W = Wprof(th), ri = R_o - W, zo = z_o(th), zi = zo + W*tan(beta),
+                             c = cos(th), s = sin(th))
+    each [[ri*c, ri*s, zi], [(R_o + 1)*c, (R_o + 1)*s, zo], [(R_o + 1)*c, (R_o + 1)*s, zi - st - (W + 1)], [ri*c, ri*s, zi - st]]];
+  faces = concat(
+    [for (j = [0:N-1]) each [[4*j, 4*j+4, 4*j+5, 4*j+1],       // 上面
+                              [4*j+1, 4*j+5, 4*j+6, 4*j+2],     // 外側
+                              [4*j+2, 4*j+6, 4*j+7, 4*j+3],     // 下面
+                              [4*j+3, 4*j+7, 4*j+4, 4*j]]],     // 内側
+    [[0, 1, 2, 3]], [[4*N+3, 4*N+2, 4*N+1, 4*N]]);
+  polyhedron(pts, faces, convexity = 10);
+}
+
+// ---------- 下段 base: 床 + 外壁(引き出し開口) + 仕切り + 案内壁 ----------
+module base() {
+  difference() {
+    union() {
+      cylinder(r = R_f, h = floor_t, $fn = 120);
+      difference() { cylinder(r = R_f, h = base_h, $fn = 120); translate([0, 0, -1]) cylinder(r = R_o, h = base_h + 2, $fn = 120); }
+      for (k = [0:n-1]) rotate([0, 0, k*sector]) translate([r_hub - 1, -pt/2, 0]) cube([R_o - r_hub + 2, pt, base_h]);
+      difference() { cylinder(r = r_hub, h = base_h, $fn = 60); translate([0, 0, -1]) cylinder(r = r_hub - pt, h = base_h + 2, $fn = 60); }
+      // 引き出しの案内壁(両側)
+      for (k = [0:n-1]) rotate([0, 0, ga(k)]) for (s = [-1, 1])
+        translate([r_a - fit - 2, s > 0 ? sock_w(k)/2 : -sock_w(k)/2 - 2, 0]) cube([R_o - r_a + fit + 3, 2, base_h]);
+      rib(base_h);
+    }
+    translate([0, 0, floor_t]) linear_extrude(base_h) drawer_openings2d();
+    snap_cut_lower(base_h);
+  }
+  snap_add_lower(base_h);
+}
+
+// ---------- 上段 top: ホッパー + 外壁 + 仕切り(レール窓つき) + らせんレール + 天井 ----------
+module hoppers() {
+  for (k = [0:n-1]) {
+    a0 = ga(k) - sector/2 + 1.5; a1 = ga(k) + sector/2 - 1.5;
+    difference() {
+      linear_extrude(hh) sector2d(r_hub - 1, R_o + 0.5, a0, a1);
+      hull() {
+        rotate([0, 0, ga(k)]) translate([r_a, -inner_x(k)/2, -0.01]) cube([R_o - r_a, inner_x(k), 0.02]);
+        translate([0, 0, hh]) linear_extrude(0.01) sector2d(r_hub + 0.5, R_o - 0.5, a0 + 0.5, a1 - 0.5);
+      }
+    }
+  }
+}
+module top_body(lid = true, hopper = true) {
+  difference() {
+    union() {
+      // 外壁
+      difference() { cylinder(r = R_f, h = H_lid, $fn = 120); translate([0, 0, -1]) cylinder(r = R_o, h = H_lid + 2, $fn = 120); }
+      // 仕切り(レールが通る窓つき)
+      for (k = [0:n-1]) rotate([0, 0, k*sector]) difference() {
+        translate([r_hub - 1, -pt/2, 0]) cube([R_o - r_hub + 2, pt, H_lid]);
+        if (k > 0) {
+          th = k*sector; W = Wprof(th);
+          translate([R_o - W - 1, -pt, z_o(th)]) cube([W + 1.5, 2*pt, W*tan(beta) + 4]);
+        }
+      }
+      // 中央筒
+      difference() { cylinder(r = r_hub, h = H_lid, $fn = 60); translate([0, 0, -1]) cylinder(r = r_hub - pt, h = H_lid + 2, $fn = 60); }
+      strip();
+      if (hopper) hoppers();
+      if (lid) difference() {
+        translate([0, 0, H_lid]) cylinder(r = R_f, h = lid_t, $fn = 120);
+        rotate([0, 0, 5]) translate([R_o - W_start/2, 0, H_lid - 1]) cylinder(d = max_d + 3, h = lid_t + 2, $fn = 48);   // 投入口(平らに入れる)
+      }
+    }
+    if (hopper) { groove(); snap_cut_upper(); }
+  }
+}
+module top() top_body(true, true);
+
+// ---------- 試作用: 先頭の角度範囲だけ(ホッパー・天井なし)+ 床板 ----------
+module test_sector() {
+  intersection() {
+    top_body(false, false);
+    linear_extrude(H_lid + 5) sector2d(0.1, R_f + 5, 0, test_deg, 40);
+  }
+  linear_extrude(3) sector2d(r_hub - pt, R_f, 0, test_deg, 40);
+}
+
+// ---------- 組み立て/印刷配置 ----------
+module assembly() {
+  color("gray") base();
+  for (r = [0:risers-1]) translate([0, 0, base_h + r*riser_h]) color("silver") riser();
+  translate([0, 0, base_h + risers*riser_h]) color("lightgray") top();
+  for (k = [0:n-1]) {
+    place_drawer(k, floor_t + fit) color("orange") cdrawer(k);
+    for (r = [0:risers-1]) place_drawer(k, floor_t + fit + drawer_h + r*riser_h) color("gold") cring(k);
+  }
+}
+module print_all() {   // base と引き出し6個を1枚のベッド(256x256)に配置。top(高さ約204mm)は別に印刷
+  base();
+  for (k = [0:n-1]) translate([R_f + 14 + floor(k/3)*(max_d + 14), -R_f + (k%3)*50, 0]) cdrawer(k);
+}
+
+if (part == "base") base();
+else if (part == "top") top();
+else if (part == "test_sector") test_sector();
+else if (part == "assembly") assembly();
+else if (part == "print_all") print_all();
+else for (k = [0:n-1]) if (part == str("drawer_", sc[k][0])) cdrawer(k);
+
+echo(str("外径 ", 2*R_f, "mm / 前板込み ", 2*(R_f + handle_t), "mm"));
+echo(str("高さ: base ", base_h, " + 継ぎ足し ", risers, "段x", riser_h, " + top ", H_top, " = ", base_h + risers*riser_h + H_top, " mm  (top単体 ", H_top, "mm)"));
+echo(str("レール降下 ", pitch, "mm/周 / 貯められる深さ ", drawer_h + risers*riser_h, "mm"));
+for (k = [0:n-1])
+  echo(str(sc[k][0], "円 d=", sc[k][1], ": ゲート ", ga(k), "° / レール幅 ", Wth(k), "mm / 次ゲートまでの経路 約", 2*PI*R_p*sector/360, "mm"));
+echo(str("PARTS:", concat(["base", "top", "test_sector"], [for (c = sc) str("drawer_", c[0])])));

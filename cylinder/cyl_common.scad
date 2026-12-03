@@ -48,6 +48,15 @@ entry_deg  = 20;     // 入口ガード(内縁の低い縁)を付ける角度範
 entry_lip  = 3;      // その縁の高さ
 lid_t      = 3;      // 天井の厚さ
 
+// ---------- 仕分け方式 ----------
+//   "narrow": レール幅が狭まり、大きい硬貨から落ちる(幅で仕分け)
+//   "holes" : レール幅は一定で、小さい硬貨から落ちる穴(スロット)が並ぶ(穴の長さ=硬貨直径+hole_clear)
+//   切替: -D 'sorter="holes"' (または ./export_stl.sh を SORTER=holes で実行)
+sorter     = "narrow";
+hole_clear = 0.5;    // 穴の長さ = 硬貨直径 + hole_clear (0.3〜0.8で試作比較)
+slot_off   = 8;      // 穴の中心を、引き出しの角度(ゲート)から進行方向へずらす量(°)。投入口との干渉を避ける
+slot_depth = 28.5;   // 穴の奥行き(外壁から内側へ)。最大硬貨(26.5)がすっぽり落ちる大きさ
+
 // ---------- 硬貨を直径の大きい順に並べる(大きい硬貨ほど先に落ちる) ----------
 function sort_d(l) = len(l) <= 1 ? l :
   let(p = l[floor(len(l)/2)][1])
@@ -55,7 +64,7 @@ function sort_d(l) = len(l) <= 1 ? l :
          [for (x = l) if (x[1] == p) x],
          sort_d([for (x = l) if (x[1] > p) x]));
 function rev(l) = [for (i = [len(l)-1:-1:0]) l[i]];
-sc  = rev(sort_d(coins));          // [500, 10, 100, 5, 50, 1] の順
+sc  = sorter == "holes" ? sort_d(coins) : rev(sort_d(coins));   // narrow: [500,10,100,5,50,1] / holes: [1,50,5,100,10,500]
 n   = len(sc);
 sector = 360/n;
 function ga(k) = (k + 0.5)*sector; // k番目のゲート(=引き出し)の角度
@@ -75,9 +84,11 @@ r_a        = R_f - wall - inner_y;         // 引き出し内側の内端の半�
 
 // ---------- レール幅 W(θ) = 外壁からレール内縁までの距離 ----------
 function Wth(k) = (sc[k][1]/2)*cos(beta) + (sc[k][2]/2)*sin(beta) - margin_m;  // 硬貨kが落ち始める幅(余裕込み)
-Wpts = concat([[0, W_start], [10, W_start]],
+Wpts = sorter == "holes" ? [[0, W_start], [360, W_start]] :
+       concat([[0, W_start], [10, W_start]],
               [for (k = [0:n-1]) [ga(k), Wth(k)]],
               [[360, Wth(n-1) - 3]]);
+function slot_len(k) = sc[k][1] + hole_clear;
 function lerp_pts(p, th, i = 0) =
   (i >= len(p) - 1) ? p[len(p)-1][1] :
   (th <= p[i+1][0]) ? p[i][1] + (p[i+1][1] - p[i][1]) * (th - p[i][0]) / (p[i+1][0] - p[i][0]) :

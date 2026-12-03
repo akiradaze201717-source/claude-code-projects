@@ -24,7 +24,11 @@ module strip() {
                               [4*j+2, 4*j+6, 4*j+7, 4*j+3],     // 下面
                               [4*j+3, 4*j+7, 4*j+4, 4*j]]],     // 内側
     [[0, 1, 2, 3]], [[4*N+3, 4*N+2, 4*N+1, 4*N]]);
-  polyhedron(pts, faces, convexity = 10);
+  difference() {
+    polyhedron(pts, faces, convexity = 10);
+    if (sorter == "holes") for (k = [0:n-1]) let(a = ga(k) + slot_off)   // 穴: 外壁側から奥行き slot_depth、進行方向の長さ slot_len(k)
+      rotate([0, 0, a]) translate([R_o - slot_depth, -slot_len(k)/2, z_o(a) - 60]) cube([slot_depth, slot_len(k), 80]);
+  }
 }
 
 // ---------- 下段 base: 床 + 外壁(引き出し開口) + 仕切り + 案内壁 ----------

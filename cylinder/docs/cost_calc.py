@@ -7,6 +7,7 @@
 # ---------- 前提(自分の値に書き換える) ----------
 FILAMENT_YEN_PER_KG = 2500   # PLA 1kg の価格(仮)。実際の購入価格に
 DENSITY = 1.24               # PLA g/cm3
+CLEAR_YEN_PER_KG = 3000      # 透明PETG 1kg の価格(仮・要確認)。viewer だけに使う
 FLOW_MM3_PER_S = 4.0         # 平均の押し出し速度。標準的なプリンター=約4 / 高速機=8〜12
 WATT = 120                   # 印刷中の消費電力(平均, 仮)
 YEN_PER_KWH = 31             # 電気代(仮)
@@ -18,7 +19,7 @@ FEE_RATE = 0.10              # 販売手数料(仮)。サイトで必ず確認
 SHIP_YEN = 0                 # 送料を価格に含める場合の送料(含めないなら0)
 # 体積(cm3, STL測定) と 実効充填率(壁+インフィルで実際に使う割合の概算)
 PARTS = {
-    "base":   (251.7, 0.30), "top": (910.3, 0.30),
+    "base":   (251.7, 0.30), "hopper_layer": (124.7, 0.30), "viewer(透明)": (783.2, 0.30),
     "drawers(6個)": (18.3+20.0+19.5+19.3+18.7+21.4, 0.75),
 }
 ADDON = {"riser": (81.2, 0.30), "ring(6個)": (8.7+9.4+9.2+9.1+8.9+10.1, 0.75)}
@@ -27,7 +28,8 @@ def calc(parts, label, labor_min=None, pack_yen=None):
     vol_eff = sum(v*f for v, f in parts.values())        # cm3
     grams = vol_eff * DENSITY
     hours = vol_eff*1000/FLOW_MM3_PER_S/3600 * 1.15      # 移動・層替え等+15%
-    material = grams/1000*FILAMENT_YEN_PER_KG
+    material = sum(v*f*DENSITY/1000*(CLEAR_YEN_PER_KG if "透明" in k else FILAMENT_YEN_PER_KG)
+                   for k, (v, f) in parts.items())
     power = WATT/1000*hours*YEN_PER_KWH
     labor = (LABOR_MIN if labor_min is None else labor_min)/60*WAGE_YEN_PER_H
     pack = PACK_YEN if pack_yen is None else pack_yen
@@ -42,6 +44,6 @@ def calc(parts, label, labor_min=None, pack_yen=None):
         print(f"  利益率{margin:>4.0%} → 販売価格 {price:,.0f}円 (手数料{FEE_RATE:.0%}後の手取り {price*(1-FEE_RATE)-SHIP_YEN:,.0f}円)")
     return hours
 
-calc(PARTS, "円柱版 標準セット(base+top+引き出し6個)")
+calc(PARTS, "円柱版 標準セット(base+hopper_layer+viewer+引き出し6個)")
 calc(ADDON, "増設1段(riser+ring6個)", labor_min=20, pack_yen=100)  # 増設は手間・梱包を軽めに仮定
 print("\n※ 人件費を0にすると赤字ライン(材料+電気のみ)が分かります。LABOR_MIN=0 で再実行。")

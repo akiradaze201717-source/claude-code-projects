@@ -2,10 +2,11 @@
 // 硬貨を平らに寝かせて天井の穴に入れる → らせんレール(外壁に沿って滑る) → レール幅が狭くなり、
 // 重心が縁を越えた所で傾いて落下 → ホッパー(斜面)で放射状の引き出しへ。
 // 使い方: part を切り替え / openscad -o x.stl -D 'part="top"' cylinder.scad
-//   base | top | drawer_<名称> | test_sector | assembly | print_all
+//   base | hopper_layer | viewer(透明に印刷できる) | top(一体型) | drawer_<名称> | test_sector | assembly | print_all
 part   = "assembly";
 risers = 0;         // assembly 表示用: 継ぎ足し段の数
-test_deg = 150;     // test_sector の角度範囲(0〜この角度。最初のゲートを含む)
+test_deg = 150;
+view_alpha = 0.35;   // assembly 表示用: ビューア(透明部分)の透明度。1=不透明     // test_sector の角度範囲(0〜この角度。最初のゲートを含む)
 
 include <cyl_common.scad>
 use <cyl_attachment.scad>
@@ -83,7 +84,35 @@ module top_body(lid = true, hopper = true) {
     if (hopper) { groove(); snap_cut_upper(); }
   }
 }
-module top() top_body(true, true);
+module top() top_body(true, true);   // 一体型(不透明で1個にまとめたい場合)
+
+// ---------- 分割版: ホッパー層(不透明) + ビューア(透明に印刷できる、硬貨が滑る部分) ----------
+module hopper_layer() {
+  difference() {
+    union() {
+      difference() { cylinder(r = R_f, h = hh, $fn = 120); translate([0, 0, -1]) cylinder(r = R_o, h = hh + 2, $fn = 120); }
+      for (k = [0:n-1]) rotate([0, 0, k*sector]) translate([r_hub - 1, -pt/2, 0]) cube([R_o - r_hub + 2, pt, hh]);
+      difference() { cylinder(r = r_hub, h = hh, $fn = 60); translate([0, 0, -1]) cylinder(r = r_hub - pt, h = hh + 2, $fn = 60); }
+      hoppers();
+      rib(hh);
+    }
+    groove();
+    snap_cut_upper();
+    snap_cut_lower(hh);
+  }
+  snap_add_lower(hh);
+}
+module viewer() {   // 外壁 + らせんレール + 仕切り + 天井。ここを透明な素材で印刷すると、中の硬貨が見える
+  difference() {
+    translate([0, 0, -hh]) intersection() {
+      top_body(true, false);
+      translate([0, 0, hh]) cylinder(r = R_f + 1, h = H_top + 1, $fn = 120);
+    }
+    groove();
+    snap_cut_upper();
+  }
+}
+viewer_h = H_top - hh;
 
 // ---------- 試作用: 先頭の角度範囲だけ(ホッパー・天井なし)+ 床板 ----------
 module test_sector() {
@@ -98,7 +127,8 @@ module test_sector() {
 module assembly() {
   color("gray") base();
   for (r = [0:risers-1]) translate([0, 0, base_h + r*riser_h]) color("silver") riser();
-  translate([0, 0, base_h + risers*riser_h]) color("lightgray") top();
+  translate([0, 0, base_h + risers*riser_h]) color("lightgray") hopper_layer();
+  translate([0, 0, base_h + risers*riser_h + hh]) color("lightskyblue", view_alpha) viewer();
   for (k = [0:n-1]) {
     place_drawer(k, floor_t + fit) color("orange") cdrawer(k);
     for (r = [0:risers-1]) place_drawer(k, floor_t + fit + drawer_h + r*riser_h) color("gold") cring(k);
@@ -111,14 +141,17 @@ module print_all() {   // base と引き出し6個を1枚のベッド(256x256)�
 
 if (part == "base") base();
 else if (part == "top") top();
+else if (part == "hopper_layer") hopper_layer();
+else if (part == "viewer") viewer();
 else if (part == "test_sector") test_sector();
 else if (part == "assembly") assembly();
 else if (part == "print_all") print_all();
 else for (k = [0:n-1]) if (part == str("drawer_", sc[k][0])) cdrawer(k);
 
+echo(str("ビューア(透明部分)の高さ ", viewer_h, "mm / ホッパー層 ", hh, "mm"));
 echo(str("外径 ", 2*R_f, "mm / 前板込み ", 2*(R_f + handle_t), "mm"));
 echo(str("高さ: base ", base_h, " + 継ぎ足し ", risers, "段x", riser_h, " + top ", H_top, " = ", base_h + risers*riser_h + H_top, " mm  (top単体 ", H_top, "mm)"));
 echo(str("レール降下 ", pitch, "mm/周 / 貯められる深さ ", drawer_h + risers*riser_h, "mm"));
 for (k = [0:n-1])
   echo(str(sc[k][0], "円 d=", sc[k][1], ": ゲート ", ga(k), "° / レール幅 ", Wth(k), "mm / 次ゲートまでの経路 約", 2*PI*R_p*sector/360, "mm"));
-echo(str("PARTS:", concat(["base", "top", "test_sector"], [for (c = sc) str("drawer_", c[0])])));
+echo(str("PARTS:", concat(["base", "hopper_layer", "viewer", "top", "test_sector"], [for (c = sc) str("drawer_", c[0])])));

@@ -78,8 +78,13 @@ module top_body(lid = true, hopper = true) {
       if (hopper) hoppers();
       if (lid) difference() {
         translate([0, 0, H_lid]) cylinder(r = R_f, h = lid_t, $fn = 120);
-        rotate([0, 0, 5]) translate([R_o - W_start/2, 0, H_lid - 1]) cylinder(d = max_d + 3, h = lid_t + 2, $fn = 48);   // 投入口(平らに入れる)
+        // 投入口: 外壁に接する位置(どこに入れても外壁側に着地する)。直径は最大硬貨+3mm
+        rotate([0, 0, entry_slot_deg]) translate([R_o - (max_d + 3)/2, 0, H_lid - 1]) cylinder(d = max_d + 3, h = lid_t + 2, $fn = 48);
       }
+      // 入口ガード: 投入付近(0〜entry_deg)のレール内縁に低い縁を付け、跳ねても中央へ落ちない
+      for (j = [0:entry_deg/5 - 1]) hull() for (a = [j*5, j*5 + 5.5]) rotate([0, 0, a])
+        translate([R_o - Wprof(a) - 1.6, -0.01, z_o(a) + Wprof(a)*tan(beta) - 1])
+          cube([1.6, 0.02, entry_lip + 1]);
     }
     if (hopper) { groove(); snap_cut_upper(); }
   }

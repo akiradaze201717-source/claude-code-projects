@@ -31,8 +31,12 @@ module track(len_x, z0) {
 }
 
 module base() {              // 床つき。上面にリブ
-  difference() { cube([house_w, house_d, base_h]); sockets(floor_t, base_h + 1); }
-  rib(base_h);
+  difference() {
+    union() { cube([house_w, house_d, base_h]); rib(base_h); }
+    sockets(floor_t, base_h + 1);
+    snap_cut_lower(base_h);
+  }
+  snap_add_lower(base_h);
 }
 module top() {               // 天板+レール+投入口
   difference() {
@@ -40,6 +44,7 @@ module top() {               // 天板+レール+投入口
     sockets(-1, top_sock);
     deck_holes([0:n-1], top_sock);
     groove();
+    snap_cut_upper();
   }
   track(house_w, top_h);
 }

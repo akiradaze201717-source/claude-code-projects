@@ -75,6 +75,38 @@ module rib(h)    translate([0, 0, h]) linear_extrude(rib_h) offset(delta = -0.7)
 module groove()  translate([0, 0, -1]) linear_extrude(groove_d + 1) offset(delta = -0.45) foot2d();
 module sockets(z0, z1) for (i = [0:n-1]) translate([colx(i), -1, z0]) cube([sock_w(i), sock_len + 1, z1 - z0]);
 
-module plate_groove() // 前板の上面の受け溝(延長リングの凸が入る)
+module plate_groove() { // 前板の上面の受け溝(延長リングの凸が入る) + カチッ用のくぼみ
   translate([ -tongue_w/2 - 0.2, 0, 0]) cube([tongue_w + 0.4, 2.0, 2.6]);
+  for (y = [0, 2.0]) translate([0, y, 1.5]) sphere(r = detent_r, $fn = 24);
+}
+
+// ---------- スナップフィット(段同士をカチャッと固定) ----------
+// 下の段の上面に「水平の片持ちバネ+爪」、上の段の底に受け穴。バネは印刷面内で曲がるので折れにくい。
+snap_L    = 16;     // バネ用ポケットの長さ(X)
+snap_x0   = (head_l - snap_L)/2;
+snap_ys   = [8, house_d - 8];   // 2か所(Y位置)
+snap_arm_t = 1.2;   // バネの厚さ(Yたわみ方向)
+snap_arm_h = 3.0;   // バネの高さ(Z)
+snap_pin_w = 6;     // 爪の幅(X)
+snap_barb  = 0.8;   // 爪の出っ張り
+snap_under = 4.6;   // 爪の下面(引っ掛かり面)の高さ
+snap_tip   = 6.4;   // 爪の先端の高さ
+snap_lip   = 4.4;   // 上の段の受け(つば)の上面高さ(爪の下面より0.2低い)
+detent_r   = 0.5;   // 延長リングのくぼみ半径
+
+module snap_cut_lower(H) // 下の段: 上面にバネ用ポケットを掘る(リブも貫通)
+  for (y = snap_ys) translate([snap_x0, y - 2.0, H - snap_arm_h - 1]) cube([snap_L, 3.6, snap_arm_h + 1 + rib_h + 0.5]);
+
+module snap_add_lower(H) // 下の段: バネと爪(上面H)
+  for (y = snap_ys) translate([snap_x0, y, H]) {
+    translate([-1, -snap_arm_t/2, -snap_arm_h]) cube([14, snap_arm_t, snap_arm_h]);
+    translate([7, 0, 0]) rotate([90, 0, 90]) linear_extrude(snap_pin_w)
+      polygon([[-0.6, -0.01], [0.6, -0.01], [0.6, snap_under], [0.6 + snap_barb, snap_under], [0.6, snap_tip], [-0.6, snap_tip]]);
+  }
+
+module snap_cut_upper() // 上の段: 底面に受け穴(入口は細く、奥が広い=つば)
+  for (y = snap_ys) translate([snap_x0 + 6.7, y - 1.6, 0]) {
+    translate([0, 0, -1]) cube([snap_pin_w + 0.6, 2.5, snap_lip + 1]);
+    translate([0, 0, snap_lip - 0.1]) cube([snap_pin_w + 0.6, 3.3, 3.1]);
+  }
 

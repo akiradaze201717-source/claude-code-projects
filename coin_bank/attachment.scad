@@ -14,7 +14,10 @@ module riser() {             // 継ぎ足し段(追加アタッチメント)
     union() { cube([house_w, house_d, riser_h]); rib(riser_h); }
     sockets(-1, riser_h + 1);
     groove();
+    snap_cut_upper();         // 下の段のバネ爪を受ける
+    snap_cut_lower(riser_h);  // 上の段用のバネ用ポケット
   }
+  snap_add_lower(riser_h);    // 上の段へのバネ爪
 }
 module ring(i) {   // 引き出しの上に載せる延長リング。底なし。前板どうしが凸と凹でかみ合う
   iw = inner_x(i); dw = drawer_w(i);
@@ -23,6 +26,7 @@ module ring(i) {   // 引き出しの上に載せる延長リング。底なし�
       cube([dw, drawer_len, riser_h]);
       translate([-flange, -handle_t, 0]) cube([dw + 2*flange, handle_t, riser_h]);
       translate([dw/2 - tongue_w/2, -handle_t + 1.2, -2.2]) cube([tongue_w, 1.6, 2.2 + 0.01]);  // 凸
+      for (y = [1.2, 2.8]) translate([dw/2, -handle_t + y, -1.1]) sphere(r = detent_r, $fn = 24);  // カチッ用の突起
     }
     translate([wall, wall, -1]) cube([iw, inner_y, riser_h + 2]);
     translate([dw/2, -handle_t + 1.0, riser_h - 2.6]) plate_groove();   // さらに積める受け溝

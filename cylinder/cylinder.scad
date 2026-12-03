@@ -41,7 +41,7 @@ module base() {
       difference() { cylinder(r = r_hub, h = base_h, $fn = 60); translate([0, 0, -1]) cylinder(r = r_hub - pt, h = base_h + 2, $fn = 60); }
       // 引き出しの案内壁(両側)
       for (k = [0:n-1]) rotate([0, 0, ga(k)]) for (s = [-1, 1])
-        translate([r_a - fit - 2, s > 0 ? sock_w(k)/2 : -sock_w(k)/2 - 2, 0]) cube([R_o - r_a + fit + 3, 2, base_h]);
+        translate([ra(k) - fit - 2, s > 0 ? sock_w(k)/2 : -sock_w(k)/2 - 2, 0]) cube([R_o - ra(k) + fit + 3, 2, base_h]);
       rib(base_h);
     }
     translate([0, 0, floor_t]) linear_extrude(base_h) drawer_openings2d();
@@ -57,7 +57,7 @@ module hoppers() {
     difference() {
       linear_extrude(hh) sector2d(r_hub - 1, R_o + 0.5, a0, a1);
       hull() {
-        rotate([0, 0, ga(k)]) translate([r_a, -inner_x(k)/2, -0.01]) cube([R_o - r_a, inner_x(k), 0.02]);
+        rotate([0, 0, ga(k)]) translate([R_o + clear/2 - cav_y(k), -inner_x(k)/2, -0.01]) cube([cav_y(k), inner_x(k), 0.02]);   // 出口=引き出しの内側と同じ大きさ
         translate([0, 0, hh]) linear_extrude(0.01) sector2d(r_hub + 0.5, R_o - 0.5, a0 + 0.5, a1 - 0.5);
       }
     }

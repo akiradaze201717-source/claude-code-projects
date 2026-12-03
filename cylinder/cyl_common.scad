@@ -31,7 +31,7 @@ wall       = 1.6;    // 引き出しの壁厚
 handle_t   = 4.0;    // 引き出し前板の厚さ
 flange     = 1.2;    // 前板の張り出し
 tongue_w   = 10; tongue_t = 1.6; tongue_y0 = 1.2;
-riser_h    = 30;     // 継ぎ足し段の高さ = 延長リングの高さ
+riser_h    = 20;     // 継ぎ足し段の高さ = 延長リングの高さ
 rib_h      = 1.4; groove_d = 1.8;
 
 // ---------- らせんレール(仕分け)の設計値 ----------
@@ -71,16 +71,19 @@ function ga(k) = (k + 0.5)*sector; // k番目のゲート(=引き出し)の角�
 
 max_d   = max([for (c = sc) c[1]]);
 max_t   = max([for (c = sc) c[2]]);
-inner_y = max_d + 8;                       // 引き出し内寸(半径方向)。落下のばらつき分を余裕に
+// 引き出しの内側は「硬貨ぴったり」(直径+clear)。硬貨が斜めにならず、平らに積み重なる。
+//   斜めになるには、傾けた硬貨の最大幅(約 直径+0.06mm)が内寸を超える必要があるが、内寸は直径+clear(0.4)なので起きない。
+//   ホッパーの出口も同じ大きさに絞ってあるので、落ちた硬貨はそのまま引き出しの中へ入る。
 function inner_x(k) = sc[k][1] + clear;    // 引き出し内寸(接線方向)
 function drawer_w(k) = inner_x(k) + 2*wall;
 function sock_w(k)   = drawer_w(k) + 2*fit;
-drawer_len = inner_y + 2*wall;
-sock_len   = drawer_len + 2*fit;
+R_f        = R_o + wall_o;                 // 引き出し前面の半径
+front_t    = (R_f - R_o) - clear/2;        // 引き出し前側の厚み(内側の穴の外端が、壁面 R_o ちょうどに来る)
+function cav_y(k) = sc[k][1] + clear;      // 内寸(半径方向)=直径+clear
+function dlen(k)  = front_t + cav_y(k) + wall;   // 引き出しの長さ(硬貨ごと)
+function ra(k)    = R_f - dlen(k);               // 引き出しの内端の半径
 sock_h     = drawer_h + 2*fit;
 base_h     = floor_t + sock_h;
-R_f        = R_o + wall_o;                 // 引き出し前面の半径
-r_a        = R_f - wall - inner_y;         // 引き出し内側の内端の半径
 
 // ---------- レール幅 W(θ) = 外壁からレール内縁までの距離 ----------
 function Wth(k) = (sc[k][1]/2)*cos(beta) + (sc[k][2]/2)*sin(beta) - margin_m;  // 硬貨kが落ち始める幅(余裕込み)
@@ -108,7 +111,7 @@ module sector2d(r0, r1, a0, a1, m = 14)
                  [for (i = [m:-1:0]) let(a = a0 + (a1 - a0)*i/m) [r0*cos(a), r0*sin(a)]]));
 
 module drawer_openings2d()  // 外壁の引き出し開口(2D)
-  for (k = [0:n-1]) rotate([0, 0, ga(k)]) translate([r_a - 5, -sock_w(k)/2]) square([R_f - r_a + 6, sock_w(k)]);
+  for (k = [0:n-1]) rotate([0, 0, ga(k)]) translate([ra(k) - 5, -sock_w(k)/2]) square([R_f - ra(k) + 6, sock_w(k)]);
 
 module foot2d() difference() {   // 外壁リング + 仕切り + 中央筒 (リブ/溝の形)
   union() {
@@ -151,10 +154,10 @@ module cdrawer(k) {
   iw = inner_x(k); dw = drawer_w(k);
   difference() {
     union() {
-      cube([dw, drawer_len, drawer_h]);
+      cube([dw, dlen(k), drawer_h]);
       translate([-flange, -handle_t, 0]) cube([dw + 2*flange, handle_t, drawer_h]);
     }
-    translate([wall, wall, floor_t]) cube([iw, inner_y, drawer_h]);
+    translate([wall, front_t, floor_t]) cube([iw, cav_y(k), drawer_h]);
     translate([dw/2, -handle_t + 3, drawer_h*0.78]) rotate([90, 0, 0]) cylinder(d = 14, h = 4);
     translate([dw/2, -handle_t + 0.8, drawer_h*0.38]) rotate([90, 0, 0]) linear_extrude(1)
       text(sc[k][0], size = 11, halign = "center", valign = "center", font = "Liberation Sans:style=Bold");
@@ -165,12 +168,12 @@ module cring(k) {
   iw = inner_x(k); dw = drawer_w(k);
   difference() {
     union() {
-      cube([dw, drawer_len, riser_h]);
+      cube([dw, dlen(k), riser_h]);
       translate([-flange, -handle_t, 0]) cube([dw + 2*flange, handle_t, riser_h]);
       translate([dw/2 - tongue_w/2, -handle_t + tongue_y0, -2.2]) cube([tongue_w, tongue_t, 2.2 + 0.01]);
       for (y = [tongue_y0, tongue_y0 + tongue_t]) translate([dw/2, -handle_t + y, -1.1]) sphere(r = detent_r, $fn = 24);
     }
-    translate([wall, wall, -1]) cube([iw, inner_y, riser_h + 2]);
+    translate([wall, front_t, -1]) cube([iw, cav_y(k), riser_h + 2]);
     translate([dw/2, -handle_t + tongue_y0 - slip, riser_h - 2.6]) plate_groove();
   }
 }

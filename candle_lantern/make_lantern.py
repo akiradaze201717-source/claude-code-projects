@@ -5,6 +5,7 @@ from shapely.geometry import Polygon
 R = 40.0        # 外接球半径 [mm]
 WALL = 2.4      # 壁厚 [mm]
 CUT = 17.7      # 下の頂点から切り落とす深さ [mm]
+HOLE_D = 34.0   # 円形の差し込み穴径 [mm] (LED φ30 + 余裕)
 WIN = 0.58      # 窓の大きさ(面に対する比率)
 
 ico = trimesh.creation.icosahedron()
@@ -22,10 +23,18 @@ cutbox = trimesh.creation.box([big, big, big])
 cutbox.apply_translation([0, 0, zmin + CUT + big / 2])
 body = ico.intersection(cutbox, engine="manifold").difference(inner, engine="manifold")
 
+# 底板(厚さWALL)を足して、中央に円形の差し込み穴を開ける
+zc = zmin + CUT
+slab = trimesh.creation.box([big, big, WALL]); slab.apply_translation([0, 0, zc + WALL / 2])
+plate = ico.intersection(slab, engine="manifold")
+hole = trimesh.creation.cylinder(radius=HOLE_D / 2, height=3 * WALL, sections=96)
+hole.apply_translation([0, 0, zc + WALL / 2])
+body = body.union(plate, engine="manifold").difference(hole, engine="manifold")
+
 # 窓: 底に近い面(下側5面)以外に三角形の穴を開ける
 for tri, n in zip(ico.triangles, ico.face_normals):
     c = tri.mean(axis=0)
-    if c[2] < zmin + CUT + 8:      # 底付近は強度のため窓なし
+    if c[2] < zc + 8:      # 底付近は強度のため窓なし
         continue
     pts = c + (tri - c) * WIN
     # 面内2軸で局所座標を作って三角柱を押し出す

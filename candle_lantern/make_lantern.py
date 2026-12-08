@@ -12,6 +12,7 @@ CLAW_W = 7.0      # 爪の幅 [mm]
 CLAW_T = 1.2      # 爪の厚み [mm]
 CLAW_SEAT = 16.0  # LED底面の高さ [mm]。空洞が上で狭くなるため上限は約18
 CLAW_HOOK = 0.6   # LED上面の縁にかかる量 [mm]
+NOTCH_R = 3.5     # LED取り外し用の指かけ切り欠き半径 [mm]
 WIN = 0.58      # 窓の大きさ(面に対する比率)
 
 ico = trimesh.creation.icosahedron()
@@ -36,6 +37,12 @@ plate = ico.intersection(slab, engine="manifold")
 hole = trimesh.creation.cylinder(radius=HOLE_D / 2, height=3 * WALL, sections=96)
 hole.apply_translation([0, 0, zc + WALL / 2])
 body = body.union(plate, engine="manifold").difference(hole, engine="manifold")
+# 爪と爪の間(60°,180°,300°)に指かけ切り欠きを開ける: LEDの底の縁に指が届く
+for k in range(3):
+    ang = np.radians(60 + 120 * k)
+    notch = trimesh.creation.cylinder(radius=NOTCH_R, height=3 * WALL, sections=48)
+    notch.apply_translation([(HOLE_D / 2 + 1.0) * np.cos(ang), (HOLE_D / 2 + 1.0) * np.sin(ang), zc + WALL / 2])
+    body = body.difference(notch, engine="manifold")
 
 # 窓: 底に近い面(下側5面)以外に三角形の穴を開ける
 for tri, n in zip(ico.triangles, ico.face_normals):

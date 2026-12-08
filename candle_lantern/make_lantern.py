@@ -6,6 +6,12 @@ R = 40.0        # 外接球半径 [mm]
 WALL = 2.4      # 壁厚 [mm]
 CUT = 17.7      # 下の頂点から切り落とす深さ [mm]
 HOLE_D = 34.0   # 円形の差し込み穴径 [mm] (LED φ30 + 余裕)
+LED_D, LED_H = 30.0, 30.0   # LEDキャンドルの直径・高さ [mm]
+CLAW_N = 3        # 爪の本数
+CLAW_W = 7.0      # 爪の幅 [mm]
+CLAW_T = 1.2      # 爪の厚み [mm]
+CLAW_SEAT = 16.0  # LED底面の高さ [mm]。空洞が上で狭くなるため上限は約18
+CLAW_HOOK = 0.6   # LED上面の縁にかかる量 [mm]
 WIN = 0.58      # 窓の大きさ(面に対する比率)
 
 ico = trimesh.creation.icosahedron()
@@ -49,6 +55,21 @@ for tri, n in zip(ico.triangles, ico.face_normals):
 
 # 底面が Z=0 になるよう移動
 body.apply_translation([0, 0, -body.bounds[0][2]])
+
+# スナップ爪: 穴の縁から立ち上げ、先端の段差でLEDの底を下から支える(下から押し込むとパチッと入る)
+r0 = HOLE_D / 2
+z_base = WALL
+zs = CLAW_SEAT                         # LED底面の高さ(爪の段差上面)
+rin = LED_D / 2 - CLAW_HOOK            # 段差の内側半径(LED底の縁に重なる)
+prof = Polygon([(r0, z_base), (r0 + CLAW_T, z_base), (r0 + CLAW_T, zs + 8), (r0, zs + 8),
+                (r0, zs - 0.7), (rin, zs),            # 上面: 内側がわずかに高い(強く引けば外せる)
+                (rin, zs - 1.0), (r0, zs - 3.8)])      # 下面: ゆるい傾斜(押し込みやすい)
+for k in range(CLAW_N):
+    claw = trimesh.creation.extrude_polygon(prof, CLAW_W)
+    claw.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
+    claw.apply_translation([0, CLAW_W / 2, 0])
+    claw.apply_transform(trimesh.transformations.rotation_matrix(2 * np.pi * k / CLAW_N, [0, 0, 1]))
+    body = body.union(claw, engine="manifold")
 print("watertight:", body.is_watertight, " size[mm]:", np.round(body.extents, 1),
       " volume[cm3]:", round(body.volume / 1000, 2))
 body.export("candle_lantern.stl")

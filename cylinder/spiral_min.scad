@@ -1,20 +1,34 @@
-// 回転(らせん滑り)を成り立たせる最低限だけの部品: 薄い外壁 + らせんレール。
-// 仕切り・中央筒・ホッパー・天井・スナップ・引き出し受けは無し。上は開いている(上から硬貨を落とす)。
-// 外壁は、らせんレールの上 top_h まで(レールより上の壁は削除)。レールより下の壁は、印刷時にレールを支えるので残す。
-//   openscad -o spiral_narrow.stl spiral_min.scad
-//   openscad -D 'sorter="holes"' -o spiral_holes.stl spiral_min.scad
-include <cyl_common.scad>
-use <cylinder.scad>
-min_wall = 3;      // 外壁の厚さ(最低限。レールは R_o+1 まで入り込むので 3mm あれば保持できる)
-top_h    = 14;     // レール外縁の上面から壁の上端まで(硬貨が外へ飛び出さない高さ)
-trim_top = true;   // true: レールより上の壁を削除(壁の上端がらせんに沿う) / false: 一定の高さの円筒
-z_bot    = z_o(360) + Wprof(360)*tan(beta) - st - (Wprof(360) + 1) - 0.5;   // 最下端のレール下面(目安)。ここから下の壁は不要
+// 回転(らせん滑り)を成り立たせる最低限だけの小型の部品: 薄い外壁 + らせんレール + 中央の円柱 + 受け皿の床。
+//   硬貨が落ちる角度とレール幅(ゲート)は本体と同じ。外径と高さだけを小さくした試験用。
+//   小型版の出力: ./export_minimal.sh   (内部では -D R_o=... -D W_start=... を指定)
+//     幅が狭まる方式: -D R_o=56 -D W_start=30   / 穴方式: -D sorter=\"holes\" -D R_o=59 -D W_start=33
+//   -D なしで実行すると、本体と同じ寸法(R_o=65, W_start=34)になる。
+// ★ 本体(cyl_common.scad)の寸法は変えない。
+include <cylinder.scad>
+part      = "none";
+r_in      = 24;      // 中央の円柱の半径(本体の中央筒と同じ)
+in_wall   = 2.4;     // 中央の円柱の壁厚
+floor_t2  = 2;       // 受け皿の床の厚さ
+min_wall  = 3;       // 外壁の厚さ
+top_h     = 14;      // レール外縁の上面から壁の上端まで(硬貨が外へ飛び出さない高さ)
+z_bot    = z_o(360) + Wprof(360)*tan(beta) - st - (Wprof(360) + 1) - 0.5;   // 最下端のレール下面(目安)
 z_top    = z_o(0) + W_start*tan(beta) + top_h;
-function wtop(t) = trim_top ? z_o(t) + top_h : z_top;
+function wtop(t) = z_o(t) + top_h;     // 壁の上端はらせんに沿う(レールより上の壁は無し)
 module wall_seg(t0, t1) hull() for (t = [t0, t1]) rotate([0, 0, t])
   translate([R_o, -0.01, z_bot]) cube([min_wall, 0.02, wtop(t) - z_bot]);
 translate([0, 0, -z_bot]) {
   strip();
   for (t = [0 : 2 : 358]) wall_seg(t, t + 2);
+  // 受け皿の床(落ちた硬貨を受ける。外壁と中央の円柱をつなぐ)
+  translate([0, 0, z_bot]) difference() {
+    cylinder(r = R_o + min_wall, h = floor_t2, $fn = 120);
+    translate([0, 0, -1]) cylinder(r = r_in - in_wall, h = floor_t2 + 2, $fn = 60);
+  }
+  // 中央の円柱(硬貨が内側の中央へ入り込まないようにする。壁に沿って落ちる)
+  translate([0, 0, z_bot]) difference() {
+    cylinder(r = r_in, h = z_top - z_bot, $fn = 60);
+    translate([0, 0, -1]) cylinder(r = r_in - in_wall, h = z_top - z_bot + 2, $fn = 60);
+  }
 }
-echo(str("最大高さ ", wtop(0) - z_bot, "mm / 外径 ", 2*(R_o + min_wall), "mm"));
+echo(str("最大高さ ", z_top - z_bot, "mm / 外径 ", 2*(R_o + min_wall), "mm / 入口のレール内縁と円柱のすき間 ", R_o - W_start - r_in, "mm"));
+for (k = [0:n-1]) echo(str(sc[k][0], "円: ゲート ", ga(k), "° レール幅 ", Wth(k), "mm  (レール内縁と円柱のすき間 ", R_o - Wth(k) - r_in, "mm)"));

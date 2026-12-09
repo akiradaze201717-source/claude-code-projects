@@ -4,5 +4,5 @@
 set -euo pipefail
 cd "$(dirname "$0")"; mkdir -p stl_minimal
 openscad -D R_o=56 -D W_start=32 -D W_plat=18 -o stl_minimal/spiral_min_narrow.stl spiral_min.scad
-openscad -D 'sorter="holes"' -D R_o=59 -D W_start=33 -o stl_minimal/spiral_min_holes.stl spiral_min.scad
+openscad -D 'sorter="holes"' -D R_o=46 -D W_start=31 -D top_h=8 -o stl_minimal/spiral_min_holes.stl spiral_min.scad
 echo done

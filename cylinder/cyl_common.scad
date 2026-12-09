@@ -88,7 +88,13 @@ base_h     = floor_t + sock_h;
 
 // ---------- レール幅 W(θ) = 外壁からレール内縁までの距離 ----------
 function Wth(k) = (sc[k][1]/2)*cos(beta) + (sc[k][2]/2)*sin(beta) - margin_m;  // 硬貨kが落ち始める幅(余裕込み)
-Wpts = sorter == "holes" ? [[0, W_start], [360, W_start]] :
+hole_taper = false;   // 穴方式: true でレール幅を穴の深さに合わせて、入口(小さい硬貨)ほど細くする(最小構成用)
+rem_w      = 2.5;     // 穴の奥に残すレール幅(mm)
+taper_lead = 26;      // 各穴の手前この角度から、その穴に必要な幅にする
+function hole_W(k) = slot_dep(k) + rem_w;
+Wpts = sorter == "holes" ? (hole_taper ?
+         concat([[0, hole_W(0)]], [for (k = [0:n-1]) [ga(k) + slot_off - taper_lead, hole_W(k)]], [[360, hole_W(n-1)]]) :
+         [[0, W_start], [360, W_start]]) :
        concat([[0, W_start], [W_plat, W_start]],
               [for (k = [0:n-1]) [ga(k), Wth(k)]],
               [[360, Wth(n-1) - 3]]);

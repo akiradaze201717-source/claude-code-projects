@@ -39,6 +39,7 @@ ramp_deg   = 24;     // 滑らせる角度(摩擦に負けない傾き。実機�
 beta       = 8;      // 横傾斜(外壁側へ傾けて、硬貨を壁に押し付ける)
 st         = 2.4;    // レール板の厚さ
 W_start    = 34;     // 入口付近のレール幅
+W_plat     = 10;     // 入口の幅 W_start を保つ角度(°)。この後ろから最初のゲートへ向けて狭まる(小型の最小構成では大きくして円柱と接続)
 margin_m   = 0.0;    // 落ちる幅の補正。0=閾値ちょうどでゲート中心(セクターの中央)で落ちる(±print_tolの誤差でも自分の範囲に収まる)
 hh         = 16;     // ホッパー(引き出しへ導く斜面)の高さ
 gap_h      = 10;     // 最終ゲートからホッパーまでの落下余裕
@@ -88,7 +89,7 @@ base_h     = floor_t + sock_h;
 // ---------- レール幅 W(θ) = 外壁からレール内縁までの距離 ----------
 function Wth(k) = (sc[k][1]/2)*cos(beta) + (sc[k][2]/2)*sin(beta) - margin_m;  // 硬貨kが落ち始める幅(余裕込み)
 Wpts = sorter == "holes" ? [[0, W_start], [360, W_start]] :
-       concat([[0, W_start], [10, W_start]],
+       concat([[0, W_start], [W_plat, W_start]],
               [for (k = [0:n-1]) [ga(k), Wth(k)]],
               [[360, Wth(n-1) - 3]]);
 function slot_len(k) = sc[k][1] + hole_clear;

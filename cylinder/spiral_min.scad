@@ -1,12 +1,12 @@
 // 回転(らせん滑り)を成り立たせる最低限だけの小型の部品: 薄い外壁 + らせんレール + 中央の円柱 + 受け皿の床。
 //   硬貨が落ちる角度とレール幅(ゲート)は本体と同じ。外径と高さだけを小さくした試験用。
 //   小型版の出力: ./export_minimal.sh   (内部では -D R_o=... -D W_start=... を指定)
-//     幅が狭まる方式: -D R_o=56 -D W_start=30   / 穴方式: -D sorter=\"holes\" -D R_o=59 -D W_start=33
+//     幅が狭まる方式: -D R_o=56 -D W_start=32 -D W_plat=18   / 穴方式: -D sorter=\"holes\" -D R_o=59 -D W_start=33
 //   -D なしで実行すると、本体と同じ寸法(R_o=65, W_start=34)になる。
 // ★ 本体(cyl_common.scad)の寸法は変えない。
 include <cylinder.scad>
 part      = "none";
-r_in      = 24;      // 中央の円柱の半径(本体の中央筒と同じ)
+r_in      = R_o - W_start + 2;   // 中央の円柱の外半径。レール内縁が円柱の壁へ2mm食い込み、レールと円柱が一体になる(壁厚 in_wall=2.4)
 in_wall   = 2.4;     // 中央の円柱の壁厚
 floor_t2  = 2;       // 受け皿の床の厚さ
 min_wall  = 3;       // 外壁の厚さ

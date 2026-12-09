@@ -6,7 +6,8 @@
 // ★ 本体(cyl_common.scad)の寸法は変えない。
 include <cylinder.scad>
 part      = "none";
-r_in      = R_o - W_start + 2;   // 中央の円柱の外半径。レール内縁が円柱の壁へ2mm食い込み、レールと円柱が一体になる(壁厚 in_wall=2.4)
+r_in      = sorter=="holes" ? R_o - max([for (k=[0:n-1]) slot_dep(k)]) + 0.4   // 穴方式: 円柱を一番深い穴(500円)の奥面まで広げて密着
+                          : R_o - W_start + 2;                                        // 狭まる方式: 帯の内縁が壁へ2mm食い込む
 in_wall   = 2.4;     // 中央の円柱の壁厚
 floor_t2  = 2;       // 受け皿の床の厚さ
 min_wall  = 3;       // 外壁の厚さ

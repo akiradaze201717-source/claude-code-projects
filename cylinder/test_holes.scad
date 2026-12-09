@@ -19,5 +19,5 @@ difference() {
     // 壁
     translate([0, -wall_o, 0]) cube([total, wall_o, st + wall_h]);
   }
-  for (i = [0:len(asc)-1]) translate([xs(i), -1, -1]) cube([Ls(i), slot_depth + 1, st + wall_h + 40]);
+  for (i = [0:len(asc)-1]) translate([xs(i), -1, -1]) cube([Ls(i), asc[i][1] + slot_extra + 1, st + wall_h + 40]);
 }

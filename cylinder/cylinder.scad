@@ -26,8 +26,8 @@ module strip() {
     [[0, 1, 2, 3]], [[4*N+3, 4*N+2, 4*N+1, 4*N]]);
   difference() {
     polyhedron(pts, faces, convexity = 10);
-    if (sorter == "holes") for (k = [0:n-1]) let(a = ga(k) + slot_off)   // 穴: 外壁側から奥行き slot_depth、進行方向の長さ slot_len(k)
-      rotate([0, 0, a]) translate([R_o - slot_depth, -slot_len(k)/2, z_o(a) - 60]) cube([slot_depth, slot_len(k), 80]);
+    if (sorter == "holes") for (k = [0:n-1]) let(a = ga(k) + slot_off)   // 穴: 外壁側から奥行き slot_dep(k)(硬貨ごと)、進行方向の長さ slot_len(k)
+      rotate([0, 0, a]) translate([R_o - slot_dep(k), -slot_len(k)/2, z_o(a) - 60]) cube([slot_dep(k), slot_len(k), 80]);
   }
 }
 

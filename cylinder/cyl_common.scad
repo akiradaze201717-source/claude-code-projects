@@ -55,7 +55,7 @@ lid_t      = 3;      // 天井の厚さ
 sorter     = "narrow";
 hole_clear = 0.5;    // 穴の長さ = 硬貨直径 + hole_clear (0.3〜0.8で試作比較)
 slot_off   = 8;      // 穴の中心を、引き出しの角度(ゲート)から進行方向へずらす量(°)。投入口との干渉を避ける
-slot_depth = 28.5;   // 穴の奥行き(外壁から内側へ)。最大硬貨(26.5)がすっぽり落ちる大きさ
+slot_extra = 2;      // 穴の奥行き = 硬貨の直径 + slot_extra (硬貨ごと。小さい硬貨の穴は小さく、下に行くほど大きくなる)
 
 // ---------- 硬貨を直径の大きい順に並べる(大きい硬貨ほど先に落ちる) ----------
 function sort_d(l) = len(l) <= 1 ? l :
@@ -92,6 +92,7 @@ Wpts = sorter == "holes" ? [[0, W_start], [360, W_start]] :
               [for (k = [0:n-1]) [ga(k), Wth(k)]],
               [[360, Wth(n-1) - 3]]);
 function slot_len(k) = sc[k][1] + hole_clear;
+function slot_dep(k) = sc[k][1] + slot_extra;
 function lerp_pts(p, th, i = 0) =
   (i >= len(p) - 1) ? p[len(p)-1][1] :
   (th <= p[i+1][0]) ? p[i][1] + (p[i+1][1] - p[i][1]) * (th - p[i][0]) / (p[i+1][0] - p[i][0]) :

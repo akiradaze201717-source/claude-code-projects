@@ -6,8 +6,7 @@
 // ★ 本体(cyl_common.scad)の寸法は変えない。
 include <cylinder.scad>
 part      = "none";
-r_in      = sorter=="holes" ? R_o - max([for (k=[0:n-1]) slot_dep(k)]) + 0.4   // 穴方式: 円柱を一番深い穴(500円)の奥面まで広げて密着
-                          : R_o - W_start + 2;                                        // 狭まる方式: 帯の内縁が壁へ2mm食い込む
+r_in      = R_o - W_start + 2;   // 帯の内縁が円柱の壁へ2mm食い込む
 in_wall   = 2.4;     // 中央の円柱の壁厚
 floor_t2  = 2;       // 受け皿の床の厚さ
 min_wall  = 3;       // 外壁の厚さ
@@ -19,6 +18,7 @@ module wall_seg(t0, t1) hull() for (t = [t0, t1]) rotate([0, 0, t])
   translate([R_o, -0.01, z_bot]) cube([min_wall, 0.02, wtop(t) - z_bot]);
 translate([0, 0, -z_bot]) {
   strip();
+  if (sorter=="holes") rotate([0,0,359]) translate([r_in-1,-1.5,z_bot]) cube([R_o+min_wall-(r_in-1),3,wtop(359)-z_bot]);   // 最後(500円の穴の奥): 円柱〜外壁をつなぐ壁
   for (t = [0 : 2 : 358]) wall_seg(t, t + 2);
   // 受け皿の床(落ちた硬貨を受ける。外壁と中央の円柱をつなぐ)
   translate([0, 0, z_bot]) difference() {

@@ -123,6 +123,21 @@ module viewer() {   // 外壁 + らせんレール + 仕切り + 天井。ここ
 }
 viewer_h = H_top - hh;
 
+// ---------- 覗き窓つきビューア(透明フィラメントを使わず、不透明でも中の硬貨が見える) ----------
+// 外壁に、らせんレールに沿った窓を並べる。窓の長さ win_len(角度)と高さ win_h は、硬貨(直径26.5mm)が窓から抜け出せない大きさ
+//   (窓の幅 約13.6mm x 高さ 10mm では、全硬貨(直径20〜26.5mm)がどの向きにしても通れないことを計算で確認)。窓のあいだの柱 win_rib(角度)が壁を支える。
+win_len = 12;   // 窓1つの角度(°)  外壁の内半径65mmで約13.6mm
+win_rib = 6;    // 窓と窓のあいだの柱(°)
+win_h   = 10;   // 窓の高さ(mm)
+win_z0  = 0.5;  // レール外縁の上面から窓の下端まで(mm)
+win_start = 30; // 最初の窓の角度(投入口と天井の手前は避ける)
+module win_cuts() {
+  for (a = [win_start : win_len + win_rib : 360 - win_len - 2])
+    for (b = [a : 4 : a + win_len - 4]) hull() for (t = [b, min(b + 4, a + win_len)])
+      rotate([0, 0, t]) translate([R_o - 0.6, -0.01, z_o(t) - hh + win_z0]) cube([wall_o + 1.2, 0.02, win_h]);
+}
+module viewer_win() difference() { viewer(); win_cuts(); }
+
 // ---------- 試作用: 先頭の角度範囲だけ(ホッパー・天井なし)+ 床板 ----------
 module test_sector() {
   intersection() {
@@ -152,6 +167,7 @@ if (part == "base") base();
 else if (part == "top") top();
 else if (part == "hopper_layer") hopper_layer();
 else if (part == "viewer") viewer();
+else if (part == "viewer_win") viewer_win();
 else if (part == "test_sector") test_sector();
 else if (part == "assembly") assembly();
 else if (part == "print_all") print_all();
@@ -163,4 +179,4 @@ echo(str("高さ: base ", base_h, " + 継ぎ足し ", risers, "段x", riser_h, "
 echo(str("レール降下 ", pitch, "mm/周 / 貯められる深さ ", drawer_h + risers*riser_h, "mm"));
 for (k = [0:n-1])
   echo(str(sc[k][0], "円 d=", sc[k][1], ": ゲート ", ga(k), "° / レール幅 ", Wth(k), "mm / 次ゲートまでの経路 約", 2*PI*R_p*sector/360, "mm"));
-echo(str("PARTS:", concat(["base", "hopper_layer", "viewer", "top", "test_sector"], [for (c = sc) str("drawer_", c[0])])));
+echo(str("PARTS:", concat(["base", "hopper_layer", "viewer", "viewer_win", "top", "test_sector"], [for (c = sc) str("drawer_", c[0])])));

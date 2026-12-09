@@ -63,10 +63,10 @@
 - 透明版(`viewer`)と比べて、全体は見えず、窓の位置だけ見えます。
 
 ## 最小構成(回転=らせん滑りだけ)
-- `spiral_min.scad`: 外壁の薄いリング(厚さ3mm)とらせんレールだけ。仕切り・中央筒・ホッパー・天井・スナップ・引き出し受けは無し。上は開いています。
+- `spiral_min.scad`: 薄い外壁(厚さ3mm)とらせんレールだけ。外壁は、レールの上14mmまで(それより上の壁は削除。`trim_top=false` で一定の高さの円筒に戻る)。仕切り・中央筒・ホッパー・天井・スナップ・引き出し受けは無し。上は開いています。
 - `openscad -o spiral_narrow.stl spiral_min.scad` / `openscad -D 'sorter="holes"' -o spiral_holes.stl spiral_min.scad`
-- 出力済み: `stl_minimal/spiral_min_narrow.stl`(高さ約177mm)、`stl_minimal/spiral_min_holes.stl`(高さ約200mm)。外径136mm。
-- 壁を残した理由: らせんレールは壁に支えられていて、壁なしでは印刷も保持もできません。
+- 出力済み: `stl_minimal/spiral_min_narrow.stl`(最大高さ約172mm)、`stl_minimal/spiral_min_holes.stl`(最大高さ約195mm)。外径136mm。
+- レールより下の壁を残した理由: レールの下を支えるためです。らせんの帯だけにすると、印刷時に空中に張り出す部分(傾き約20°)ができ、サポート材が必要になります。
 - 試験用: 硬貨を上から落として滑りを見る用です。落ちた硬貨を受けるものはありません(下に箱や皿を置く)。
 
 ## 段を増やす(拡張)

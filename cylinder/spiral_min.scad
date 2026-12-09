@@ -17,8 +17,18 @@ function wtop(t) = z_o(t) + top_h;     // 壁の上端はらせんに沿う(レ�
 module wall_seg(t0, t1) hull() for (t = [t0, t1]) rotate([0, 0, t])
   translate([R_o, -0.01, z_bot]) cube([min_wall, 0.02, wtop(t) - z_bot]);
 translate([0, 0, -z_bot]) {
-  strip();
-  if (sorter=="holes") rotate([0,0,359]) translate([r_in-1,-1.5,z_bot]) cube([R_o+min_wall-(r_in-1),3,wtop(359)-z_bot]);   // 最後(500円の穴の奥): 円柱〜外壁をつなぐ壁
+  a5 = ga(n-1) + slot_off;   // 最後の穴(500円)の角度
+  y_w = slot_len(n-1)/2 + 0.4;   // 穴の奥側の面から0.4mm離す
+  if (sorter=="holes") {
+    difference() {   // 穴の奥の仕切り(帯の残り)を削除
+      strip();
+      rotate([0,0,a5]) translate([0, y_w, z_bot - 1]) cube([R_o + 5, 60, z_o(a5 + 14) + W_start*tan(beta) + 1 - z_bot]);
+    }
+    intersection() {   // 代わりに壁だけ: 円柱〜外壁をつなぐ
+      cylinder(r = R_o + min_wall, h = 400, $fn = 120);
+      rotate([0,0,a5]) translate([r_in - 3, y_w, z_bot]) cube([R_o + min_wall - r_in + 3, 3, wtop(a5 + 14) - z_bot]);
+    }
+  } else strip();
   for (t = [0 : 2 : 358]) wall_seg(t, t + 2);
   // 受け皿の床(落ちた硬貨を受ける。外壁と中央の円柱をつなぐ)
   translate([0, 0, z_bot]) difference() {

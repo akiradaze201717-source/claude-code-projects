@@ -1,7 +1,7 @@
 """案4 壁掛けの小物トレー(浅型・楕円のお椀・まわりが蓄光) — パラメトリックSTL生成 (単位 mm)
 
 鉄のドアなどにくっつける、楕円形の浅いお椀だけのトレー。くぼみは楕円体の曲面(深さ6mm)。
-蓄光PLAは縁だけ(開口のまわり約3mm・深さ2mm)。ほかは全部通常PLA。
+蓄光PLAは外周の縁だけ(外形に沿って幅3mm・深さ2mm)。ほかは全部通常PLA。
 底面を下にして印刷する(印刷向きで出力)。色替えは最後の2mmだけ(z=14mm)。
 裏(壁側)の側面に壁用磁石(Φ12×3mm)を3個はめ込む(側面に開口、押し込んで接着)。
 出力: wall_body_normal.stl / wall_glow_rim.stl
@@ -15,7 +15,7 @@ A, C, Hh = 50.0, 24.0, 16.0            # 外形の楕円 半径x, 半径z と高
 CZ = 19.0                              # 楕円の中心z (z<0は切って、壁に当たる平らな裏を作る)
 BA, BC, BD = 43.0, 15.0, 6.0           # お椀(楕円体)の半径x, 半径z, 深さ
 BZ = 22.0                              # お椀の中心z
-RIM_A, RIM_C, RIM_D = 46.5, 18.5, 2.0  # 蓄光の縁: 外側の楕円の半径x,z と 深さ(お椀の開口 43×15 のまわり)
+RIM_W, RIM_D = 3.0, 2.0                # 蓄光の縁: 外周に沿った幅と深さ
 MAG_D, MAG_T = 12.4, 3.2               # 壁用磁石 Φ12×3mm のポケット
 
 def boolean(a, b, op):
@@ -43,13 +43,17 @@ bowl.apply_scale([BA, BD, BC])
 bowl.apply_translation([0, Hh / 2, BZ])
 block = boolean(block, bowl, "difference")
 
-# 蓄光PLA = くぼみの縁だけ(開口のまわり幅約3mm・深さ RIM_D)、それ以外は通常PLA
-ring = trimesh.creation.cylinder(radius=1.0, height=1.0, sections=160)
-ring.apply_scale([RIM_A, RIM_C, RIM_D + 2])
-ring.apply_transform(rot(-np.pi / 2, [1, 0, 0]))
-ring.apply_translation([0, Hh / 2 - RIM_D + (RIM_D + 2) / 2, BZ])
-walls = boolean(block, ring, "intersection")
-base = boolean(block, ring, "difference")
+# 蓄光PLA = トレーの外周の縁だけ(外形のふちに沿った幅 RIM_W・深さ RIM_D)、それ以外は通常PLA
+def prism(ra, rc, y0, y1, cz):
+    p = trimesh.creation.cylinder(radius=1.0, height=1.0, sections=160)
+    p.apply_scale([ra, rc, y1 - y0])
+    p.apply_transform(rot(-np.pi / 2, [1, 0, 0]))
+    p.apply_translation([0, (y0 + y1) / 2, cz])
+    return p
+y_top = Hh / 2
+band = boolean(prism(A + 2, C + 2, y_top - RIM_D, y_top + 1, CZ), prism(A - RIM_W, C - RIM_W, y_top - RIM_D - 1, y_top + 2, CZ), "difference")
+walls = boolean(block, band, "intersection")
+base = boolean(block, band, "difference")
 
 # 印刷向きへ: 取り付け時の上(+y)を印刷の上(+z)にする。 (x,y,z) -> (x, -z, y + Hh/2)
 M = rot(np.pi / 2, [1, 0, 0]); M[2, 3] = Hh / 2

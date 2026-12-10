@@ -132,4 +132,4 @@
 
 - **傾きの変更**: `RAMP=20 ./export_minimal.sh`(らせんの傾き。標準24°)、`BETA=6`(レールの横傾き。標準8°)、`TOP_H=10`(壁の高さ)。ファイル名に値が付きます(例: `spiral_min_holes_r20.stl`)。穴方式の高さは、傾き20°で約138mm・24°で約159mm・28°で約182mm。OpenSCAD上で直接変える場合は `cyl_common.scad` の `ramp_deg` / `beta`。傾きを変えても、穴の位置・円柱とのつながりは自動で追従します。
 
-- **いちばん簡単な変え方**: `回転部_穴方式_調整用.scad`(幅が狭まる方式は `回転部_狭まる方式_調整用.scad`)をOpenSCAD/Antigravityで開き、先頭の `my_ramp = 24;`(らせんの傾き)の数字を書き換えて F5(表示)→ F6 → STL出力。`cyl_common.scad`・`spiral_min.scad` と同じフォルダに置いたまま開くこと。
+- **いちばん簡単な変え方**: `custom_holes.scad`(幅が狭まる方式は `custom_narrow.scad`)をOpenSCAD/Antigravityで開き、先頭の `my_ramp = 24;`(らせんの傾き)の数字を書き換えて F5(表示)→ F6 → STL出力。`cyl_common.scad`・`spiral_min.scad` と同じフォルダに置いたまま開くこと。

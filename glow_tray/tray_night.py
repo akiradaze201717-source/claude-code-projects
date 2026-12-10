@@ -1,7 +1,7 @@
 """案2 枕元のナイトトレー — パラメトリックSTL生成 (単位 mm)
 
 区画(トレー内, x右・y奥):
-  手前左  スマホ横置き 160×78 (左壁にケーブル溝)   後ろ  メガネ溝 148×30
+  手前左  スマホ横置き 160×78 (左端に充電ポート)   後ろ  メガネ溝 148×30
   右奥    腕時計の結晶まくら(水平の六角柱)        右手前 小物皿(楕円)
 仕切りに立つキノコ5本。かさ=蓄光、トレーのふち・四隅の小結晶=蓄光。
 出力: night_body_normal.stl / night_glow_caps.stl / night_glow_rim.stl
@@ -56,15 +56,17 @@ body = rrect(W, D, CR, 0, H)
 # ---- 区画(凹み) ----
 cuts = []
 cuts.append(rrect(160, 78, 8, H - 6, H + 1, cx=-21, cy=-17))            # スマホ(深さ6) x[-101,59] y[-56,22]
-cuts.append(rrect(8, 10, 3, H - 6, H + 1, cx=-105, cy=-17))             # ケーブル溝は左壁へ貫通
+# 充電ポート: スマホの充電口側(左端)にコネクタ用ポケット(16×20, 深さ11)を掘り、左壁へ幅10mmの通路をつなぐ
+cuts.append(rrect(21, 16, 3, H - 11, H + 1, cx=-91, cy=-17))
+cuts.append(rrect(18, 10, 3, H - 9, H + 1, cx=-105, cy=-17))
 cuts.append(rrect(148, 30, 12, H - 10, H + 1, cx=-27, cy=41))           # メガネ溝(深さ10) x[-101,47] y[26,56]
 dish = trimesh.creation.icosphere(subdivisions=4)
 dish.apply_scale([20, 28, 9]); dish.apply_translation([86, -27, H])    # 小物皿(深さ9のすり鉢)
 cuts.append(dish)
 for c in cuts:
     body = boolean(body, c, "difference")
-cable = trimesh.creation.box([12, 9, 6.0], transform=trimesh.transformations.translation_matrix([-107, -17, H - 3 + 0.5]))
-body = boolean(body, cable, "difference")
+wall_cut = trimesh.creation.box([12, 10, 9.5], transform=trimesh.transformations.translation_matrix([-110, -17, H - 9 + 4.75 + 0.01]))
+body = boolean(body, wall_cut, "difference")   # 左の壁を抜けて外へケーブルを出す
 
 # ---- 腕時計の結晶まくら (水平の六角柱+両端が尖る) ----
 L, PR = 26.0, 14.0

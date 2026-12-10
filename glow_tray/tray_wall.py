@@ -1,7 +1,8 @@
-"""案4 壁掛けの小物トレー(浅型・まわり全部が蓄光) — パラメトリックSTL生成 (単位 mm)
+"""案4 壁掛けの小物トレー(浅型・楕円のお椀・まわりが蓄光) — パラメトリックSTL生成 (単位 mm)
 
-鉄のドアなどにくっつける、浅いくぼみだけの小さなトレー。くぼみの底から上の「まわりの壁」を全部蓄光PLAにする。
-底の面を下にして印刷する(印刷向きで出力): 下10mmが通常PLA、10mmから上が蓄光PLA → 色替えは1回だけ。
+鉄のドアなどにくっつける、楕円形の浅いお椀だけのトレー。くぼみは楕円体の曲面(深さ6mm)。
+お椀の底の中央だけ通常PLA、まわり(曲面の上側とふち)は蓄光PLA。
+底面を下にして印刷する(印刷向きで出力)。色替えは1回(z=11.5mm)。
 裏(壁側)の側面に壁用磁石(Φ12×3mm)を3個はめ込む(側面に開口、押し込んで接着)。
 出力: wall_body_normal.stl / wall_glow_rim.stl
 """
@@ -10,8 +11,11 @@ import trimesh
 from trimesh.transformations import translation_matrix as T, rotation_matrix as rot
 
 OUT = "/home/user/claude-code-projects/glow_tray/"
-W, Hh, Dp = 100.0, 16.0, 40.0          # 幅(x) × 高さ(y) × 張り出し(z)  [取り付け状態]
-FLOOR_Y = 2.0                          # くぼみの底の高さ(y)。底より上=蓄光のかべ(厚さ 6mm)
+A, C, Hh = 50.0, 24.0, 16.0            # 外形の楕円 半径x, 半径z と高さ(y)  [取り付け状態]
+CZ = 19.0                              # 楕円の中心z (z<0は切って、壁に当たる平らな裏を作る)
+BA, BC, BD = 43.0, 15.0, 6.0           # お椀(楕円体)の半径x, 半径z, 深さ
+BZ = 22.0                              # お椀の中心z
+SPLIT_Y = 3.5                          # この高さより上=蓄光。底の中央(約28×10mm)だけ通常PLA
 MAG_D, MAG_T = 12.4, 3.2               # 壁用磁石 Φ12×3mm のポケット
 
 def boolean(a, b, op):
@@ -20,38 +24,37 @@ def boolean(a, b, op):
 def box(x0, x1, y0, y1, z0, z1):
     return trimesh.creation.box([x1 - x0, y1 - y0, z1 - z0], transform=T([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]))
 
-# 本体: 上側は角ばらせ、下側の角だけ丸める
-parts = [trimesh.creation.box([W - 12, Hh, Dp], transform=T([0, 0, Dp / 2])),
-         box(-W / 2, W / 2, 0, Hh / 2, 0, Dp),
-         trimesh.creation.box([W, Hh - 12, Dp], transform=T([0, 0, Dp / 2]))]
-for sx in (-1, 1):
-    c = trimesh.creation.cylinder(radius=6, height=Dp, sections=48)
-    c.apply_translation([sx * (W / 2 - 6), -Hh / 2 + 6, Dp / 2]); parts.append(c)
-block = parts[0]
-for p in parts[1:]:
-    block = boolean(block, p, "union")
+# 外形: 楕円柱(高さ方向=y)を、z=0で切って平らな裏にする
+cyl = trimesh.creation.cylinder(radius=1.0, height=1.0, sections=160)
+cyl.apply_scale([A, C, Hh])
+cyl.apply_transform(rot(-np.pi / 2, [1, 0, 0]))        # 柱の軸 z -> y
+cyl.apply_translation([0, 0, CZ])
+block = boolean(cyl, box(-60, 60, -Hh, Hh, 0, 80), "intersection")
 
 # 壁用磁石ポケット (z=0の裏面に開口)
-for x in (-30, 0, 30):
+for x in (-20, 0, 20):
     pk = trimesh.creation.cylinder(radius=MAG_D / 2, height=MAG_T + 0.01, sections=48)
     pk.apply_translation([x, 0, MAG_T / 2 - 0.005])
     block = boolean(block, pk, "difference")
 
-# くぼみ(深さ = Hh/2 - FLOOR_Y = 6mm)
-block = boolean(block, box(-43, 43, FLOOR_Y, Hh / 2 + 1, 7, 33), "difference")
+# お椀: 楕円体を上面(y=Hh/2)に中心を置いて下半分で掘る → 深さ BD の曲面
+bowl = trimesh.creation.icosphere(subdivisions=5)
+bowl.apply_scale([BA, BD, BC])
+bowl.apply_translation([0, Hh / 2, BZ])
+block = boolean(block, bowl, "difference")
 
-# 底より下=通常PLA、底より上(まわりの壁)=蓄光PLA
-base = boolean(block, box(-60, 60, -Hh, FLOOR_Y, -1, Dp + 1), "intersection")
-walls = boolean(block, box(-60, 60, FLOOR_Y, Hh, -1, Dp + 1), "intersection")
+# 通常PLA(下) / 蓄光PLA(まわり)
+base = boolean(block, box(-60, 60, -Hh, SPLIT_Y, -1, 80), "intersection")
+walls = boolean(block, box(-60, 60, SPLIT_Y, Hh, -1, 80), "intersection")
 
 # 印刷向きへ: 取り付け時の上(+y)を印刷の上(+z)にする。 (x,y,z) -> (x, -z, y + Hh/2)
 M = rot(np.pi / 2, [1, 0, 0]); M[2, 3] = Hh / 2
 for m in (base, walls):
     m.apply_transform(M)
-    m.apply_translation([0, Dp, 0])       # 手前側が y>=0 になるよう移動
+    m.apply_translation([0, C * 2 - CZ + 4, 0])
 base.merge_vertices()
 for name, m in [("wall_body_normal", base), ("wall_glow_rim", walls)]:
     m.export(OUT + name + ".stl")
     ex = m.bounds[1] - m.bounds[0]
     print(f"{name}: watertight={m.is_watertight} size={ex.round(1)} vol={m.volume/1000:.1f}cm3")
-print(f"色替え(通常→蓄光)の高さ: z={FLOOR_Y + Hh / 2:.1f}mm / くぼみの深さ {Hh / 2 - FLOOR_Y:.0f}mm")
+print(f"色替え(通常→蓄光)の高さ: z={SPLIT_Y + Hh / 2:.1f}mm / お椀の深さ {BD:.0f}mm")

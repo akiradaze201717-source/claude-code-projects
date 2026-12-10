@@ -56,17 +56,19 @@ body = rrect(W, D, CR, 0, H)
 # ---- 区画(凹み) ----
 cuts = []
 cuts.append(rrect(160, 78, 8, H - 6, H + 1, cx=-21, cy=-17))            # スマホ(深さ6) x[-101,59] y[-56,22]
-# 充電ポート: スマホの充電口側(左端)にコネクタ用ポケット(16×20, 深さ11)を掘り、左壁へ幅10mmの通路をつなぐ
-cuts.append(rrect(21, 16, 3, H - 11, H + 1, cx=-91, cy=-17))
-cuts.append(rrect(18, 10, 3, H - 9, H + 1, cx=-105, cy=-17))
 cuts.append(rrect(148, 30, 12, H - 10, H + 1, cx=-27, cy=41))           # メガネ溝(深さ10) x[-101,47] y[26,56]
 dish = trimesh.creation.icosphere(subdivisions=4)
 dish.apply_scale([20, 28, 9]); dish.apply_translation([86, -27, H])    # 小物皿(深さ9のすり鉢)
 cuts.append(dish)
+# 充電ポート(3か所): コネクタ用ポケット(21×16, 深さ11)と、外壁を抜ける幅10mmの通路(上から落とし込める)
+#   ポート1 スマホ(左壁・手前)  ポート2 メガネ溝の左端(左壁・奥: 時計・イヤホンなど)  ポート3 小物皿の右(右壁: 予備)
+PORTS = [(-91, -17, -1), (-91, 41, -1), (94, -27, +1)]   # ポケット中心x, y, 出口の向き(-1=左壁,+1=右壁)
+for px, py, sx in PORTS:
+    cuts.append(rrect(21, 16, 3, H - 11, H + 1, cx=px, cy=py))
+    cuts.append(rrect(18, 10, 3, H - 9, H + 1, cx=sx * (W / 2 - 5), cy=py))
+    cuts.append(trimesh.creation.box([12, 10, 9.5], transform=trimesh.transformations.translation_matrix([sx * (W / 2), py, H - 9 + 4.75 + 0.01])))
 for c in cuts:
     body = boolean(body, c, "difference")
-wall_cut = trimesh.creation.box([12, 10, 9.5], transform=trimesh.transformations.translation_matrix([-110, -17, H - 9 + 4.75 + 0.01]))
-body = boolean(body, wall_cut, "difference")   # 左の壁を抜けて外へケーブルを出す
 
 # ---- 腕時計の結晶まくら (水平の六角柱+両端が尖る) ----
 L, PR = 26.0, 14.0

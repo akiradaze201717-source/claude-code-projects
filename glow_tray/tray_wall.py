@@ -1,7 +1,7 @@
 """案4 壁掛けの小物トレー(シンプル) — パラメトリックSTL生成 (単位 mm)
 
 鉄のドアなどにくっつける、くぼみだけの小さなトレー。くぼみの開口(上面)のまわりを蓄光のふちで囲む。
-裏面(印刷では底, z=0)に壁用磁石(Φ15×3mm)を4個はめ込む。
+裏面(印刷では底, z=0)に壁用磁石(Φ15×3mm)を2個はめ込む。
 座標(印刷向き): 裏=z0, 壁から張り出す向き=+z, 取り付け後の「上」=+y。
 出力: wall_body_normal.stl / wall_glow_rim.stl
 """
@@ -10,7 +10,7 @@ import trimesh
 from trimesh.transformations import translation_matrix as T
 
 OUT = "/home/user/claude-code-projects/glow_tray/"
-W, Hh, Dp = 100.0, 40.0, 40.0          # 幅(x) × 高さ(y) × 張り出し(z)
+W, Hh, Dp = 100.0, 18.0, 40.0          # 幅(x) × 高さ(y, 浅いくぼみ: 深さ12mm) × 張り出し(z)
 MAG_D, MAG_T = 15.4, 3.2               # 壁用磁石 Φ15×3mm
 
 def boolean(a, b, op):
@@ -41,7 +41,7 @@ body = boolean(body, rim, "difference")
 
 # 裏の壁用磁石ポケット(裏面に開口、押し込んで接着)
 for x in (-32, 32):
-    for y in (-8, 8):
+    for y in (0,):
         pk = trimesh.creation.cylinder(radius=MAG_D / 2, height=MAG_T + 0.01, sections=48)
         pk.apply_translation([x, y, MAG_T / 2 - 0.005])
         body = boolean(body, pk, "difference")

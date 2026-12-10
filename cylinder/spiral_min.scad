@@ -10,7 +10,7 @@ r_in      = R_o - W_start + 2;   // 帯の内縁が円柱の壁へ2mm食い込�
 in_wall   = 2.4;     // 中央の円柱の壁厚
 floor_t2  = 2;       // 受け皿の床の厚さ
 min_wall  = 3;       // 外壁の厚さ
-top_h     = 14;      // レール外縁の上面から壁の上端まで(硬貨が外へ飛び出さない高さ)
+top_h     = is_undef(my_top_h) ? 14 : my_top_h;      // レール外縁の上面から壁の上端まで(硬貨が外へ飛び出さない高さ)
 z_bot    = z_o(360) + Wprof(360)*tan(beta) - st - (Wprof(360) + 1) - 0.5;   // 最下端のレール下面(目安)
 z_top    = z_o(0) + Wprof(0)*tan(beta) + top_h;
 function r_t(th) = (sorter == "holes" && hole_taper) ? R_o - Wprof(th) + 2 : r_in;   // 円柱の外半径(らせんの内縁に合わせて変化)

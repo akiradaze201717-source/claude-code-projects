@@ -13,7 +13,7 @@ rng = np.random.default_rng(7)
 H = 22.0                       # 土台の高さ
 A, B = 56.0, 42.0              # 土台の外形 半径 (→ 約120×90)
 DISH_C = np.array([-8.0, -7.0])  # 皿の中心 (xy)
-DISH_A, DISH_B, DISH_D = 38.0, 27.0, 13.0  # 皿の半径x, y と深さ
+DISH_A, DISH_B, DISH_D = 38.0, 27.0, 6.0  # 皿の半径x, y と深さ
 RIM_W, RIM_D = 2.2, 2.0        # 蓄光リングの幅と埋め込み深さ
 
 def boolean(a, b, op):
@@ -83,6 +83,25 @@ for (x, y) in ring_pegs:
     dx, dy = (x - DISH_C[0]) / DISH_A, (y - DISH_C[1]) / DISH_B
     floor_z = H - DISH_D * np.sqrt(1 - dx * dx - dy * dy)
     crystals.append(crystal((x, y), 0, 0, 3.2, H + 10 - floor_z + 10, z0=floor_z + 2))
+# 散りばめ結晶: 皿の外側の土台の上に小さな結晶をばらまく(皿・ピアス穴・既存の群生を避ける)
+hole_pts = [(-28 + i * 8.0, 27.5) for i in range(5)]
+placed = [(x, y) for x, y, *_ in cluster] + ring_pegs + hole_pts
+scatter = rng.random  # 乱数は上と同じ系列(固定シード)
+n_scatter, tries = 22, 0
+while n_scatter > 0 and tries < 4000:
+    tries += 1
+    x, y = rng.uniform(-A * 0.85, A * 0.85), rng.uniform(-B * 0.85, B * 0.85)
+    if ((x / A) ** 2 + (y / B) ** 2) > 0.78:                      # 土台の縁に近すぎる
+        continue
+    if (((x - DISH_C[0]) / (DISH_A + RIM_W + 3)) ** 2 + ((y - DISH_C[1]) / (DISH_B + RIM_W + 3)) ** 2) < 1:  # 皿+リングの内側
+        continue
+    if any((x - px) ** 2 + (y - py) ** 2 < 6.0 ** 2 for px, py in placed):
+        continue
+    r = rng.uniform(1.3, 3.0)
+    L = rng.uniform(5, 13) * (1 + r / 6)
+    crystals.append(crystal((x, y), rng.uniform(0, 30), rng.uniform(0, 360), r, L))
+    placed.append((x, y)); n_scatter -= 1
+print("scattered:", 22 - n_scatter)
 glow_crystals = crystals[0]
 for c in crystals[1:]:
     glow_crystals = boolean(glow_crystals, c, "union")

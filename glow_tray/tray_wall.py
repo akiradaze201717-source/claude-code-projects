@@ -1,8 +1,8 @@
 """案4 壁掛けの小物トレー(浅型・楕円のお椀・まわりが蓄光) — パラメトリックSTL生成 (単位 mm)
 
 鉄のドアなどにくっつける、楕円形の浅いお椀だけのトレー。くぼみは楕円体の曲面(深さ6mm)。
-お椀の底の中央だけ通常PLA、まわり(曲面の上側とふち)は蓄光PLA。
-底面を下にして印刷する(印刷向きで出力)。色替えは1回(z=11.5mm)。
+蓄光PLAは縁だけ(開口のまわり約3mm・深さ2mm)。ほかは全部通常PLA。
+底面を下にして印刷する(印刷向きで出力)。色替えは最後の2mmだけ(z=14mm)。
 裏(壁側)の側面に壁用磁石(Φ12×3mm)を3個はめ込む(側面に開口、押し込んで接着)。
 出力: wall_body_normal.stl / wall_glow_rim.stl
 """
@@ -15,7 +15,7 @@ A, C, Hh = 50.0, 24.0, 16.0            # 外形の楕円 半径x, 半径z と高
 CZ = 19.0                              # 楕円の中心z (z<0は切って、壁に当たる平らな裏を作る)
 BA, BC, BD = 43.0, 15.0, 6.0           # お椀(楕円体)の半径x, 半径z, 深さ
 BZ = 22.0                              # お椀の中心z
-SPLIT_Y = 3.5                          # この高さより上=蓄光。底の中央(約28×10mm)だけ通常PLA
+RIM_A, RIM_C, RIM_D = 46.5, 18.5, 2.0  # 蓄光の縁: 外側の楕円の半径x,z と 深さ(お椀の開口 43×15 のまわり)
 MAG_D, MAG_T = 12.4, 3.2               # 壁用磁石 Φ12×3mm のポケット
 
 def boolean(a, b, op):
@@ -43,9 +43,13 @@ bowl.apply_scale([BA, BD, BC])
 bowl.apply_translation([0, Hh / 2, BZ])
 block = boolean(block, bowl, "difference")
 
-# 通常PLA(下) / 蓄光PLA(まわり)
-base = boolean(block, box(-60, 60, -Hh, SPLIT_Y, -1, 80), "intersection")
-walls = boolean(block, box(-60, 60, SPLIT_Y, Hh, -1, 80), "intersection")
+# 蓄光PLA = くぼみの縁だけ(開口のまわり幅約3mm・深さ RIM_D)、それ以外は通常PLA
+ring = trimesh.creation.cylinder(radius=1.0, height=1.0, sections=160)
+ring.apply_scale([RIM_A, RIM_C, RIM_D + 2])
+ring.apply_transform(rot(-np.pi / 2, [1, 0, 0]))
+ring.apply_translation([0, Hh / 2 - RIM_D + (RIM_D + 2) / 2, BZ])
+walls = boolean(block, ring, "intersection")
+base = boolean(block, ring, "difference")
 
 # 印刷向きへ: 取り付け時の上(+y)を印刷の上(+z)にする。 (x,y,z) -> (x, -z, y + Hh/2)
 M = rot(np.pi / 2, [1, 0, 0]); M[2, 3] = Hh / 2
@@ -57,4 +61,4 @@ for name, m in [("wall_body_normal", base), ("wall_glow_rim", walls)]:
     m.export(OUT + name + ".stl")
     ex = m.bounds[1] - m.bounds[0]
     print(f"{name}: watertight={m.is_watertight} size={ex.round(1)} vol={m.volume/1000:.1f}cm3")
-print(f"色替え(通常→蓄光)の高さ: z={SPLIT_Y + Hh / 2:.1f}mm / お椀の深さ {BD:.0f}mm")
+print(f"色替え(通常→蓄光)の高さ: z={Hh - RIM_D:.1f}mm / お椀の深さ {BD:.0f}mm")

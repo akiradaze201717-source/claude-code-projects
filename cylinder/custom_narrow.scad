@@ -1,4 +1,4 @@
-﻿// ===== EDIT ME: narrowing version (small) =====
+// ===== EDIT ME: narrowing version (small) =====
 // 1) Change the number after my_ramp   2) Press F5 (preview)   3) Press F6, then Export as STL
 // ===== 回転部(幅が狭まる方式・小型)を自分で調整する用のファイル =====
 // 使い方: このファイルをOpenSCAD(またはAntigravity)で開く → 下の数字を書き換える → F5で見る → F6→「STLを出力」
